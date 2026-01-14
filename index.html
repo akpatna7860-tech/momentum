@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hand Wave Form</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+
+<style>
+body{
+  margin:0;
+  background:black;
+  overflow:hidden;
+}
+canvas{
+  display:block;
+}
+video{
+  display:none;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+<video id="video" autoplay playsinline></video>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let x = 0;
+let lastY = canvas.height / 2;
+
+const hands = new Hands({
+  locateFile: file =>
+    `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+});
+
+hands.setOptions({
+  maxNumHands: 1,
+  modelComplexity: 0,
+  minDetectionConfidence: 0.6,
+  minTrackingConfidence: 0.6
+});
+
+hands.onResults(results => {
+  if (!results.multiHandLandmarks ||
+      results.multiHandLandmarks.length === 0) {
+    return;
+  }
+
+  const indexFinger = results.multiHandLandmarks[0][8];
+  const y = indexFinger.y * canvas.height;
+
+  ctx.strokeStyle = "lime";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, lastY);
+  ctx.lineTo(x + 6, y);
+  ctx.stroke();
+
+  lastY = y;
+  x += 6;
+
+  if (x > canvas.width) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    x = 0;
+  }
+});
+
+const camera = new Camera(document.getElementById("video"), {
+  onFrame: async () => {
+    await hands.send({ image: document.getElementById("video") });
+  },
+  width: 640,
+  height: 480
+});
+
+camera.start();
+</script>
+
+</body>
+</html>
